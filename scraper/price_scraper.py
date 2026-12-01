@@ -778,7 +778,14 @@ def main() -> None:
         finish_scrape_run(run_id, total_count, total_new, status="failed", error_message=str(e))
         raise
 
-    finish_scrape_run(run_id, total_count, total_new, status="success")
+    # 카테고리별 네트워크 오류는 위에서 삼켜지므로, 전부 막혀도 예외 없이 여기 온다(2026-11-26~ 다나와 403).
+    # 0건을 success 로 남기면 수집 이력 화면에서 사고가 안 보인다. 종료코드는 그대로 두고(백업 단계를 살린다)
+    # 배치 실패 판정은 verify_last_scrape 에 맡긴다.
+    if total_count == 0:
+        finish_scrape_run(run_id, 0, 0, status="failed",
+                          error_message="수집 0건 — 모든 검색 요청이 실패했습니다(로그의 네트워크 오류 참고)")
+    else:
+        finish_scrape_run(run_id, total_count, total_new, status="success")
 
     print(f"\n{'='*60}")
     print(f"[OK] 전체 수집: {total_count}개 | 신규 저장: {total_new}개 | 중복 건너뜀: {total_count - total_new}개")

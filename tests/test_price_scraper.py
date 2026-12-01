@@ -541,3 +541,18 @@ def test_absurd_price_drops_absurdly_cheap_too():
 def test_absurd_price_handles_empty_batch():
     from scraper.price_scraper import _drop_absurd_prices
     assert _drop_absurd_prices([]) == []
+
+
+def test_main_records_zero_fetch_as_failed(monkeypatch):
+    # 2026-11-26~ 다나와가 모든 검색을 403으로 막았는데, 카테고리별 예외는 삼켜져서 0건 런이 success 로 남았다.
+    import scraper.price_scraper as ps
+    finished = {}
+    monkeypatch.setattr(ps, "init_db", lambda: None)
+    monkeypatch.setattr(ps, "start_scrape_run", lambda source: 1)
+    monkeypatch.setattr(ps, "finish_scrape_run", lambda run_id, *a, **kw: finished.update(kw))
+    monkeypatch.setattr(ps, "_collect_parts_category", lambda c, q: (0, 0))
+    monkeypatch.setattr(ps, "collect_gaming_laptops", lambda: (0, 0))
+    monkeypatch.setattr(ps, "collect_ai_laptops", lambda: (0, 0))
+    ps.main()
+    assert finished["status"] == "failed"
+    assert finished["error_message"]
